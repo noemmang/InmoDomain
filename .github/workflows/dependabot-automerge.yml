@@ -1,0 +1,43 @@
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    branches: [main]
+
+# El GITHUB_TOKEN de las PR de Dependabot es de solo lectura por defecto:
+# los permisos se declaran aquí de forma explícita.
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    name: Auto-merge de Dependabot
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Solo PR abiertas por Dependabot (user.login y no actor: sigue valiendo si alguien relanza el job).
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    steps:
+      - name: Metadatos de Dependabot
+        id: metadata
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Solo minor y patch. Las major (p. ej. salto de .NET o de una imagen base) se revisan a mano.
+      # --auto no mergea al momento: espera a que pasen los checks requeridos de la protección de rama.
+      - name: Activar auto-merge (minor y patch)
+        if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr merge --auto --squash "$PR_URL"
+
+      - name: Dejar nota si requiere revisión manual
+        if: >-
+          steps.metadata.outputs.update-type != 'version-update:semver-minor' &&
+          steps.metadata.outputs.update-type != 'version-update:semver-patch'
+        run: |
+          echo "::notice title=Revisión manual::Actualización '${{ steps.metadata.outputs.update-type }}' de ${{ steps.metadata.outputs.dependency-names }}: no se activa el auto-merge."

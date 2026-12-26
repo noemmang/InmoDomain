@@ -12,7 +12,7 @@ COPY backend/MarketData/MarketData.ImportJob/ backend/MarketData/MarketData.Impo
 RUN dotnet publish backend/MarketData/MarketData.ImportJob/MarketData.ImportJob.csproj -c Release -o /app/publish --no-restore -p:UseAppHost=false
 
 # Etapa final: runtime de consola (sin ASP.NET Core) con usuario no root.
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
+FROM mcr.microsoft.com/dotnet/runtime:11.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 

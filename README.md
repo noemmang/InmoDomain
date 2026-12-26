@@ -77,6 +77,7 @@ Cada servicio mantiene su propia responsabilidad y gestiona su propia **base de 
 ### 🎨 Frontend
 
 * ⚛️ **React**
+* ☁️ **Azure Static Web Apps** — Alojamiento del frontend
 
 ### ☁️ Infraestructura y DevOps
 
@@ -104,7 +105,6 @@ InmoDomain/
 ├── ☁️ infra/
 ├── 📨 servicebus-emulator/
 ├── 🐳 docker-compose.yml
-├── 📝 docs/
 │
 └── ⚙️ .github/
     ├── workflows/
@@ -137,12 +137,14 @@ El job importa compraventas (INE), precios tasados (MIVAU) y obra de vivienda (I
 
 ## 🔄 CI/CD
 
-El workflow `.github/workflows/ci.yml` se ejecuta en cada pull request y en cada push a `main` (se ignoran los cambios en `docs/`, `frontend/` y ficheros `.md`):
+El workflow `.github/workflows/ci.yml` se ejecuta en cada pull request y en cada push a `main` (se ignoran los cambios en `docs/`, `frontend/`, `infra/` y ficheros `.md`):
 
 1. 🔨 **Build** — restore y compilación en Release de los 9 proyectos .NET.
 2. 🧪 **Test** — ejecuta todos los proyectos `*Tests.csproj`; si no existe ninguno, lo avisa como *warning*.
 3. 🐳 **Imágenes** — construye las 8 imágenes con sus `Dockerfile`. Solo en push a `main` se publican en GHCR como `ghcr.io/<propietario>/inmodomain-<servicio>` con las etiquetas `latest` y `sha-<commit>`; en pull request solo se construyen.
 4. ☁️ **Despliegue** — en push a `main`, y solo si el repositorio define las variables `AZURE_*`, inicia sesión en Azure con OIDC (sin secretos de larga duración), actualiza la imagen de cada Container App y del job de importación, y comprueba el Gateway.
+
+El frontend tiene su propio workflow (`.github/workflows/frontend.yml`): compila la aplicación en cada pull request y push a `main` que la modifique y, en `main`, la publica en **Azure Static Web Apps**.
 
 Dependabot propone cada semana actualizaciones de GitHub Actions, paquetes NuGet e imágenes base de Docker.
 
